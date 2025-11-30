@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Library Management System</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#0f172a;
+  color:white;
+}
+.container{max-width:1100px;margin:auto;padding:20px;}
+.card{background:#111827;padding:20px;border-radius:12px;margin-bottom:20px;border:1px solid #1f2937;}
+input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #334155;background:#0b1220;color:white;}
+button{padding:10px 16px;border:none;border-radius:8px;cursor:pointer;font-weight:bold;}
+.btn-primary{background:#2563eb;color:white;}
+.btn-danger{background:#b91c1c;color:white;}
+.btn-success{background:#15803d;color:white;}
+.grid{display:grid;grid-template-columns:3fr 1fr;gap:20px;}
+.book{display:flex;justify-content:space-between;align-items:center;background:#0b1220;padding:12px;border-radius:10px;margin-bottom:12px;border:1px solid #1f2937;}
+.cover{width:50px;height:50px;border-radius:10px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:bold;}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Library Management System</h1>
+
+<!-- LOGIN -->
+<div id="login" class="card">
+  <h2>Login</h2>
+  <label>Username</label>
+  <input id="user" type="text" />
+  <label>Password</label>
+  <input id="pass" type="password" />
+  <br><br>
+  <button class="btn-primary" onclick="login()">Login</button>
+  <p id="error" style="color:red"></p>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+
+<div class="card">
+  <h2>Welcome <span id="uname"></span></h2>
+  <button class="btn-danger" onclick="logout()">Logout</button>
+</div>
+
+<div class="card" id="adminPanel" style="display:none;">
+  <h2>Add Book (Admin Only)</h2>
+  <label>Book Title</label>
+  <input id="btitle" type="text" />
+  <label>Author</label>
+  <input id="bauthor" type="text" />
+  <label>Genre</label>
+  <input id="bgenre" type="text" placeholder="AIML / DBMS / Science / Social / Frontend" />
+  <label>Year</label>
+  <input id="byear" type="number" />
+  <br><br>
+  <button class="btn-success" onclick="addBook()">Add Book</button>
+</div>
+
+<div class="card">
+  <h2>Search</h2>
+  <input id="search" type="text" placeholder="Search by title or author..." onkeyup="renderBooks()" />
+</div>
+
+<div class="grid">
+  <div>
+    <h2>Catalog</h2>
+    <div id="bookList"></div>
+  </div>
+  <div>
+    <div class="card">
+      <h3>Selected Books</h3>
+      <div id="selected"></div>
+      <br>
+      <button class="btn-danger" onclick="clearSelected()">Clear</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+let BOOKS = [
+  {id:'B001', title:'Clean Code', author:'Robert C. Martin', genre:'Software', year:2008},
+  {id:'B002', title:'Deep Learning', author:'Ian Goodfellow', genre:'AIML', year:2016},
+  {id:'B003', title:'DBMS Concepts', author:'Korth', genre:'DBMS', year:2014},
+  {id:'B004', title:'Science Basics', author:'Dr. Kelvin', genre:'Science', year:2011},
+  {id:'B005', title:'World History', author:'James Watt', genre:'Social', year:2010},
+  {id:'B006', title:'HTML & CSS', author:'Jon Duckett', genre:'Frontend', year:2015}
+];
+
+let selected = [];
+let currentUser = null;
+
+function login(){
+  let u = document.getElementById('user').value;
+  let p = document.getElementById('pass').value;
+
+  if(u === '' || p === ''){
+    document.getElementById('error').innerText = 'Enter username & password';
+    return;
+  }
+
+  currentUser = u;
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('uname').innerText = currentUser;
+
+  if(u.toLowerCase() === 'admin'){
+    document.getElementById('adminPanel').style.display = 'block';
+  }
+
+  renderBooks();
+}
+
+function logout(){
+  location.reload();
+}
+
+function addBook(){
+  let title = document.getElementById('btitle').value;
+  let author = document.getElementById('bauthor').value;
+  let genre = document.getElementById('bgenre').value;
+  let year = document.getElementById('byear').value;
+
+  if(title===''||author===''||genre===''||year===''){
+    alert('Fill all fields'); return;
+  }
+
+  let id = 'B' + String(BOOKS.length + 1).padStart(3,'0');
+  BOOKS.push({id, title, author, genre, year});
+
+  alert('Book Added!');
+  renderBooks();
+}
+
+function renderBooks(){
+  let q = document.getElementById('search').value.toLowerCase();
+  let list = document.getElementById('bookList');
+  list.innerHTML = '';
+
+  BOOKS.filter(b=>
+    b.title.toLowerCase().includes(q) ||
+    b.author.toLowerCase().includes(q)
+  ).forEach(b=>{
+    let div = document.createElement('div');
+    div.className = 'book';
+    div.innerHTML = `
+      <div class='cover'>${b.title[0]}</div>
+      <div>
+        <b>${b.title}</b><br>
+        <small>${b.author}</small><br>
+        <small>${b.genre} • ${b.year}</small>
+      </div>
+      <button class='btn-primary' onclick='selectBook("${b.id}")'>Add</button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function selectBook(id){
+  const book = BOOKS.find(b=>b.id===id);
+  if(!selected.includes(book)){
+    selected.push(book);
+  }
+  renderSelected();
+}
+
+function renderSelected(){
+  let box = document.getElementById('selected');
+  box.innerHTML = '';
+
+  selected.forEach(b=>{
+    let d = document.createElement('div');
+    d.innerHTML = `${b.title} <button class='btn-danger' onclick='removeSel("${b.id}")'>X</button>`;
+    box.appendChild(d);
+  });
+}
+
+function removeSel(id){
+  selected = selected.filter(b=>b.id!==id);
+  renderSelected();
+}
+
+function clearSelected(){
+  selected = [];
+  renderSelected();
+}
+</script>
+
+</body>
+</html>
